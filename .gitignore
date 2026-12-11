@@ -1,0 +1,30 @@
+# Environment & Secrets (NEVER commit real API keys or DB passwords)
+.env
+**/.env
+!**/.env.example
+
+# Personal college study PDFs (256MB+ binary files — keep local or back up with Git LFS / Drive)
+metadata/
+
+# Python / Backend
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/*.db
+**/*.sqlite*
+
+# Node / Next.js Frontend
+**/node_modules/
+**/.next/
+**/out/
+**/npm-debug.log*
+**/*.tsbuildinfo
+
+# OS & Editor
+.DS_Store
+**/.DS_Store
+.vscode/
+.idea/
+

@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg: #ffffff;
+    --surface: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+  }
+
+  .dark {
+    --bg: #09090b;
+    --surface: #18181b;
+    --border: #27272a;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+.prose-learnos {
+  line-height: 1.75;
+  font-size: 0.96rem;
+}
+
+.prose-learnos h1,
+.prose-learnos h2 {
+  font-weight: 600;
+  font-size: 1.15rem;
+  margin-top: 1.5em;
+  margin-bottom: 0.6em;
+  letter-spacing: -0.01em;
+}
+
+.prose-learnos h3,
+.prose-learnos h4 {
+  font-weight: 600;
+  font-size: 1rem;
+  margin-top: 1.25em;
+  margin-bottom: 0.45em;
+}
+
+.prose-learnos ul {
+  list-style-type: disc;
+  padding-left: 1.4rem;
+  margin: 0.65rem 0;
+}
+
+.prose-learnos ol {
+  list-style-type: decimal;
+  padding-left: 1.4rem;
+  margin: 0.65rem 0;
+}
+
+.prose-learnos li {
+  margin: 0.3rem 0;
+}
+
+.prose-learnos p {
+  margin: 0.7rem 0;
+}
+
+.prose-learnos pre {
+  margin: 1rem 0;
+  padding: 0.9rem 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  background-color: #18181b;
+  color: #e4e4e7;
+  font-size: 0.85rem;
+}
+
+.prose-learnos pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.prose-learnos code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875em;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.25rem;
+  background-color: rgba(148, 163, 184, 0.18);
+}
+

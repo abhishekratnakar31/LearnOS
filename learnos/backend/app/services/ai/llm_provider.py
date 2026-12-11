@@ -1,0 +1,88 @@
+import json
+import logging
+import re
+from typing import Any
+
+import httpx
+
+from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
+settings = get_settings()
+
+
+def _extract_json_block(text: str) -> Any:
+    """Parse JSON from raw text, stripping optional markdown code fences."""
+    cleaned = text.strip()
+    fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)```", cleaned)
+    if fence_match:
+        cleaned = fence_match.group(1).strip()
+    return json.loads(cleaned)
+
+
+async def generate_json(prompt: str, temperature: float = 0.3) -> dict[str, Any]:
+    """
+    Call OpenRouter (primary), Gemini, or Groq and return parsed JSON.
+    Raises RuntimeError if no LLM API key is configured or all providers fail.
+    """
+    if settings.OPENROUTER_API_KEY:
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            resp = await client.post(
+                "https://openrouter.ai/api/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {settings.OPENROUTER_API_KEY}",
+                    "HTTP-Referer": "http://localhost:3000",
+                    "X-Title": "LearnOS",
+                },
+                json={
+                    "model": settings.OPENROUTER_MODEL or "openrouter/free",
+                    "temperature": temperature,
+                    "response_format": {"type": "json_object"},
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+            )
+            if resp.status_code == 200:
+                text = resp.json()["choices"][0]["message"]["content"]
+                return _extract_json_block(text)
+            logger.warning("OpenRouter API error %s: %s", resp.status_code, resp.text[:300])
+
+    if settings.GEMINI_API_KEY:
+        url = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"gemini-2.5-flash:generateContent?key={settings.GEMINI_API_KEY}"
+        )
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "temperature": temperature,
+                "responseMimeType": "application/json",
+            },
+        }
+        async with httpx.AsyncClient(timeout=45.0) as client:
+            resp = await client.post(url, json=payload)
+            if resp.status_code == 200:
+                data = resp.json()
+                text = data["candidates"][0]["content"]["parts"][0]["text"]
+                return _extract_json_block(text)
+            logger.warning("Gemini API error %s: %s", resp.status_code, resp.text[:300])
+
+    if settings.GROQ_API_KEY:
+        async with httpx.AsyncClient(timeout=45.0) as client:
+            resp = await client.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
+                json={
+                    "model": "llama-3.3-70b-versatile",
+                    "temperature": temperature,
+                    "response_format": {"type": "json_object"},
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+            )
+            if resp.status_code == 200:
+                text = resp.json()["choices"][0]["message"]["content"]
+                return _extract_json_block(text)
+            logger.warning("Groq API error %s: %s", resp.status_code, resp.text[:300])
+
+    raise RuntimeError(
+        "No working LLM API key configured. Set OPENROUTER_API_KEY (or GEMINI_API_KEY / GROQ_API_KEY) in .env."
+    )
