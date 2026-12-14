@@ -4,10 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3,
-  Bookmark,
   BookOpen,
-  ClipboardCheck,
   Compass,
   LayoutDashboard,
   LogOut,
@@ -16,9 +13,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  Sparkles,
   Sun,
-  Target,
   Wand2,
   X,
 } from "lucide-react";
@@ -29,16 +24,12 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/build-path", label: "Build Path", icon: Wand2 },
   { href: "/subjects", label: "Subjects", icon: Compass },
-  { href: "/practice", label: "Practice", icon: Target },
-  { href: "/assessments", label: "Assessments", icon: ClipboardCheck },
-  { href: "/progress", label: "Progress", icon: BarChart3 },
-  { href: "/bookmarks", label: "Bookmarks", icon: Bookmark },
   { href: "/profile", label: "Settings", icon: Settings },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, loading, logout, setLearningMode } = useAuth();
+  const { user, loading, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -46,7 +37,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (loading) {
     const isCourseWorkspace =
     (pathname.startsWith("/subjects/") && pathname.includes("/topics/")) ||
-    pathname.startsWith("/learn/");
+    pathname.startsWith("/learn/") ||
+    pathname === "/build-path";
 
   return (
       <div className="min-h-screen flex items-center justify-center bg-white dark:bg-zinc-950">
@@ -123,13 +115,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isCourseWorkspace =
     (pathname.startsWith("/subjects/") && pathname.includes("/topics/")) ||
-    pathname.startsWith("/learn/");
+    pathname.startsWith("/learn/") ||
+    pathname === "/build-path";
 
   return (
     <div className="min-h-screen flex bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden lg:block shrink-0 border-r border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900/40 transition-all duration-200 ${
+        className={`hidden lg:block sticky top-0 h-screen overflow-y-auto shrink-0 border-r border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900/40 transition-all duration-200 ${
           collapsed ? "w-16" : "w-60"
         }`}
       >
@@ -166,31 +159,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="inline-flex items-center rounded-lg border border-slate-200 dark:border-zinc-800 p-0.5 bg-slate-100 dark:bg-zinc-900 text-xs">
-              <button
-                type="button"
-                onClick={() => setLearningMode("scratch")}
-                className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
-                  user.preferred_learning_mode === "scratch"
-                    ? "bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-sm"
-                    : "text-slate-600 dark:text-zinc-400"
-                }`}
-              >
-                Learn from Scratch
-              </button>
-              <button
-                type="button"
-                onClick={() => setLearningMode("revision")}
-                className={`px-2.5 py-1 rounded-md font-medium transition-colors inline-flex items-center gap-1 ${
-                  user.preferred_learning_mode === "revision"
-                    ? "bg-white dark:bg-zinc-800 text-emerald-600 dark:text-emerald-400 shadow-sm"
-                    : "text-slate-600 dark:text-zinc-400"
-                }`}
-              >
-                <Sparkles className="w-3 h-3" />
-                Revision Mode
-              </button>
-            </div>
           </div>
 
           <button

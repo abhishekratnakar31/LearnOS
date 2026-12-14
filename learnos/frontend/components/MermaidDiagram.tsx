@@ -11,6 +11,15 @@ export function MermaidDiagram({ chart }: { chart: string }) {
 
   useEffect(() => {
     let cancelled = false;
+    const renderId = `mermaid-${rawId}`;
+
+    function cleanupOrphanedBomb() {
+      const orphan = document.getElementById(`d${renderId}`) || document.getElementById(renderId);
+      if (orphan && orphan.parentNode === document.body) {
+        orphan.remove();
+      }
+    }
+
     async function renderChart() {
       try {
         const mermaid = (await import("mermaid")).default;
@@ -19,12 +28,33 @@ export function MermaidDiagram({ chart }: { chart: string }) {
           theme: theme === "dark" ? "dark" : "default",
           securityLevel: "strict",
         });
-        const { svg: rendered } = await mermaid.render(`mermaid-${rawId}`, chart.trim());
+
+        const trimmed = chart
+          .trim()
+          // Strip optional ```mermaid fences if present
+          .replace(/^```mermaid\s*/i, "")
+          .replace(/```$/, "")
+          .trim();
+
+        const valid = await mermaid.parse(trimmed, { suppressErrors: true });
+        if (!valid) {
+          cleanupOrphanedBomb();
+          if (!cancelled) setError("Invalid diagram syntax");
+          return;
+        }
+
+        const { svg: rendered } = await mermaid.render(renderId, trimmed);
+        cleanupOrphanedBomb();
+        if (rendered.includes("Syntax error in text")) {
+          if (!cancelled) setError("Invalid diagram syntax");
+          return;
+        }
         if (!cancelled) {
           setSvg(rendered);
           setError(null);
         }
       } catch (err) {
+        cleanupOrphanedBomb();
         if (!cancelled) {
           setError(String(err));
         }
@@ -33,15 +63,12 @@ export function MermaidDiagram({ chart }: { chart: string }) {
     renderChart();
     return () => {
       cancelled = true;
+      cleanupOrphanedBomb();
     };
   }, [chart, theme, rawId]);
 
   if (error) {
-    return (
-      <pre className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 p-3 text-xs overflow-x-auto">
-        {chart}
-      </pre>
-    );
+    return null;
   }
 
   if (!svg) {

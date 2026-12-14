@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { BookOpen, Code2, HelpCircle } from "lucide-react";
+import { BookOpen, Code2, HelpCircle, Sparkles } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { CourseSidebar } from "@/components/CourseSidebar";
 import { LessonContentView } from "@/components/LessonContentView";
@@ -16,25 +16,44 @@ export default function TopicDetailPage() {
   const [activeLesson, setActiveLesson] = useState<LessonDetail | null>(null);
   const [activeTab, setActiveTab] = useState<string>("");
   const [loading, setLoading] = useState(true);
+  const [synthesizing, setSynthesizing] = useState(false);
+
+  const loadTopicData = async () => {
+    const t = await apiFetch<Topic>(`/topics/${params.topicSlug}`);
+    setTopic(t);
+    const ls = await apiFetch<LessonSummary[]>(`/topics/${t.id}/lessons`);
+    setLessons(ls);
+    if (ls[0]) {
+      setActiveTab(`lesson-${ls[0].id}`);
+      const detail = await apiFetch<LessonDetail>(`/lessons/${ls[0].id}`);
+      setActiveLesson(detail);
+    } else if (t.question_count > 0) {
+      setActiveTab("mcq");
+    }
+  };
 
   useEffect(() => {
     setLoading(true);
     setActiveLesson(null);
-    apiFetch<Topic>(`/topics/${params.topicSlug}`)
-      .then(async (t) => {
-        setTopic(t);
-        const ls = await apiFetch<LessonSummary[]>(`/topics/${t.id}/lessons`);
-        setLessons(ls);
-        if (ls[0]) {
-          setActiveTab(`lesson-${ls[0].id}`);
-          const detail = await apiFetch<LessonDetail>(`/lessons/${ls[0].id}`);
-          setActiveLesson(detail);
-        } else if (t.question_count > 0) {
-          setActiveTab("mcq");
-        }
-      })
-      .finally(() => setLoading(false));
+    loadTopicData().finally(() => setLoading(false));
   }, [params.topicSlug]);
+
+  const handleSynthesizeTopic = async () => {
+    if (!topic) return;
+    setSynthesizing(true);
+    try {
+      await apiFetch(`/paths/topics/${topic.id}/synthesize`, { method: "POST" });
+      await loadTopicData();
+    } finally {
+      setSynthesizing(false);
+    }
+  };
+
+  const isRawPdfContent =
+    lessons.some(
+      (l) => l.source_origin === "personal_notes" || l.title.includes("Retrieved Study Notes")
+    ) ||
+    Boolean(activeLesson?.sections.some((s) => s.content.includes("*(continued in next section)*")));
 
   const selectLesson = async (lessonId: number) => {
     setActiveTab(`lesson-${lessonId}`);
@@ -67,6 +86,23 @@ export default function TopicDetailPage() {
           <p className="text-sm text-slate-500">Topic not found.</p>
         ) : (
           <div className="space-y-6">
+            {isRawPdfContent && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-50/50 dark:bg-amber-950/20 px-4 py-3 text-xs">
+                <p className="text-amber-800 dark:text-amber-200">
+                  This topic shows raw extracted PDF text. Synthesize it to generate clean, structured concepts, diagrams, code, and MCQs.
+                </p>
+                <button
+                  type="button"
+                  disabled={synthesizing}
+                  onClick={handleSynthesizeTopic}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 text-xs font-medium disabled:opacity-50 shrink-0"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {synthesizing ? "Synthesizing..." : "Synthesize Clean Lesson"}
+                </button>
+              </div>
+            )}
+
             {/* Separated Subtopic / Code / MCQ Navigation Bar */}
             {(lessons.length > 0 || topic.question_count > 0) && (
               <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-zinc-800 pb-3">

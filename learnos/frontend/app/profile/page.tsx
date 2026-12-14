@@ -3,10 +3,10 @@
 import React, { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { apiFetch } from "@/lib/api";
-import type { LearningMode, User } from "@/types";
+import type { User } from "@/types";
 
 export default function ProfilePage() {
-  const { user, refreshUser, setLearningMode } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [name, setName] = useState(user?.name || "");
   const [saved, setSaved] = useState(false);
 
@@ -28,7 +28,7 @@ export default function ProfilePage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Profile & Preferences</h1>
         <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1">
-          Manage your account details and preferred learning mode.
+          Manage your account details.
         </p>
       </div>
 
@@ -58,33 +58,6 @@ export default function ProfilePage() {
           {saved ? "Saved!" : "Save Changes"}
         </button>
       </form>
-
-      <div className="rounded-xl border border-slate-200 dark:border-zinc-800 p-5 space-y-3">
-        <h2 className="text-base font-semibold">Default Learning Mode</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {(["scratch", "revision"] as LearningMode[]).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setLearningMode(m)}
-              className={`text-left rounded-lg border p-3.5 transition-colors ${
-                user.preferred_learning_mode === m
-                  ? "border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/10"
-                  : "border-slate-200 dark:border-zinc-800"
-              }`}
-            >
-              <p className="text-sm font-medium">
-                {m === "scratch" ? "Learn from Scratch" : "Revise What I Know"}
-              </p>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-                {m === "scratch"
-                  ? "Full step-by-step explanations and prerequisites."
-                  : "Concise summaries, formulas, and diagnostics."}
-              </p>
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

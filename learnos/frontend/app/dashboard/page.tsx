@@ -50,10 +50,7 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Welcome back, {user.name}</h1>
           <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1">
-            Active mode:{" "}
-            <span className="font-medium text-indigo-600 dark:text-indigo-400">
-              {user.preferred_learning_mode === "scratch" ? "Learn from Scratch" : "Revise What I Know"}
-            </span>
+            Track your progress, practice questions, and build custom learning paths.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start">

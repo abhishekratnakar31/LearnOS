@@ -12,6 +12,7 @@ import {
   Flag,
   HelpCircle,
   Layers,
+  Sparkles,
   Trash2,
   TrendingUp,
 } from "lucide-react";
@@ -31,6 +32,8 @@ export default function SubjectDetailPage() {
     error_message?: string;
   } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [organizing, setOrganizing] = useState(false);
+  const [synthesizing, setSynthesizing] = useState(false);
 
   const loadSubject = async () => {
     const [data, myPaths] = await Promise.all([
@@ -55,6 +58,28 @@ export default function SubjectDetailPage() {
     if (!window.confirm(`Delete "${subject.name}"? This cannot be undone.`)) return;
     await apiFetch(`/paths/subjects/${subject.id}`, { method: "DELETE" });
     router.push("/subjects");
+  };
+
+  const handleOrganize = async () => {
+    if (!subject) return;
+    setOrganizing(true);
+    try {
+      await apiFetch(`/paths/subjects/${subject.id}/organize`, { method: "POST" });
+      await loadSubject();
+    } finally {
+      setOrganizing(false);
+    }
+  };
+
+  const handleSynthesizeSubject = async () => {
+    if (!subject) return;
+    setSynthesizing(true);
+    try {
+      await apiFetch(`/paths/subjects/${subject.id}/synthesize`, { method: "POST" });
+      await loadSubject();
+    } finally {
+      setSynthesizing(false);
+    }
   };
 
   useEffect(() => {
@@ -103,15 +128,34 @@ export default function SubjectDetailPage() {
           <ArrowLeft className="w-4 h-4" /> Back to Subjects
         </Link>
 
-        {canDelete && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={synthesizing || buildJob?.status === "running"}
+            onClick={handleSynthesizeSubject}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 px-3 py-1.5 text-xs font-medium disabled:opacity-50"
+          >
+            <Sparkles className="w-3.5 h-3.5" />{" "}
+            {synthesizing || buildJob?.status === "running"
+              ? "Synthesizing..."
+              : "Rewrite & Enrich Content"}
+          </button>
+          <button
+            type="button"
+            disabled={organizing}
+            onClick={handleOrganize}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 px-3 py-1.5 text-xs font-medium disabled:opacity-50"
+          >
+            <Sparkles className="w-3.5 h-3.5" /> {organizing ? "Organizing..." : "Auto-Organize"}
+          </button>
           <button
             type="button"
             onClick={handleDelete}
             className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 px-3 py-1.5 text-xs font-medium"
           >
-            <Trash2 className="w-3.5 h-3.5" /> Delete Path
+            <Trash2 className="w-3.5 h-3.5" /> Delete Subject
           </button>
-        )}
+        </div>
       </div>
 
       {/* Hero Course Banner */}

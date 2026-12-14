@@ -118,17 +118,15 @@ export default function SubjectsPage() {
                         Sample
                       </span>
                     )}
-                    {myPathSubjectIds.has(subj.id) && (
-                      <button
-                        type="button"
-                        onClick={(e) => handleDeletePath(e, subj.id, subj.name)}
-                        className="p-1 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-                        title="Delete learning path"
-                        aria-label={`Delete ${subj.name}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeletePath(e, subj.id, subj.name)}
+                      className="p-1 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                      title="Delete subject"
+                      aria-label={`Delete ${subj.name}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
                 <h2 className="text-base font-semibold group-hover:text-indigo-500 transition-colors flex items-center gap-2">

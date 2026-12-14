@@ -72,6 +72,7 @@ export interface LessonSummary {
   estimated_minutes: number;
   position: number;
   is_published: boolean;
+  source_origin?: string;
 }
 
 export interface LessonSection {

@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import assessments, auth, bookmarks, enrichment, lessons, paths, practice, progress, subjects, topics
 from app.core.config import get_settings
+from app.services.enrichment.connectors import close_http_client
 from app.services.enrichment.cron_scheduler import start_cron_scheduler, stop_cron_scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -16,6 +17,7 @@ async def lifespan(_: FastAPI):
     start_cron_scheduler()
     yield
     stop_cron_scheduler()
+    await close_http_client()
 
 
 app = FastAPI(

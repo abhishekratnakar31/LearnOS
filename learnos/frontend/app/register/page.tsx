@@ -103,40 +103,6 @@ export default function RegisterPage() {
             {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password.message}</p>}
           </div>
 
-          <div>
-            <label className="block text-sm font-medium mb-2">Initial Learning Mode</label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setValue("preferred_learning_mode", "scratch")}
-                className={`text-left rounded-lg border p-3 transition-colors ${
-                  selectedMode === "scratch"
-                    ? "border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/10"
-                    : "border-slate-200 dark:border-zinc-800"
-                }`}
-              >
-                <p className="text-sm font-medium">Learn from Scratch</p>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-                  Step-by-step prerequisites, full theory, math, and worked examples.
-                </p>
-              </button>
-              <button
-                type="button"
-                onClick={() => setValue("preferred_learning_mode", "revision")}
-                className={`text-left rounded-lg border p-3 transition-colors ${
-                  selectedMode === "revision"
-                    ? "border-emerald-500 bg-emerald-50/70 dark:bg-emerald-500/10"
-                    : "border-slate-200 dark:border-zinc-800"
-                }`}
-              >
-                <p className="text-sm font-medium">Revise What I Know</p>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-                  Concise summaries, key formulas, common mistakes, and diagnostics.
-                </p>
-              </button>
-            </div>
-          </div>
-
           <button
             type="submit"
             disabled={isSubmitting}

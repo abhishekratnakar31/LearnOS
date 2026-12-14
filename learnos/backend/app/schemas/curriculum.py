@@ -76,6 +76,7 @@ class LessonSummaryOut(BaseModel):
     estimated_minutes: int
     position: int
     is_published: bool
+    source_origin: str = "manual"
 
 
 class LessonDetailOut(LessonSummaryOut):

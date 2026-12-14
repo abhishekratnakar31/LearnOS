@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import re
@@ -11,17 +12,25 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 OPENROUTER_FREE_FALLBACKS = [
+    "qwen/qwen-2.5-72b-instruct:free",
+    "google/gemma-3-27b-it:free",
     "openrouter/free",
 ]
 
 
 def _extract_json_block(text: str) -> Any:
-    """Parse JSON from raw text, stripping optional markdown code fences."""
+    """Parse JSON from raw text, stripping optional markdown code fences or prose."""
     cleaned = text.strip()
     fence_match = re.search(r"```(?:json)?\s*([\s\S]*?)```", cleaned)
     if fence_match:
         cleaned = fence_match.group(1).strip()
-    return json.loads(cleaned)
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        obj_match = re.search(r"\{[\s\S]*\}", cleaned)
+        if obj_match:
+            return json.loads(obj_match.group(0))
+        raise
 
 
 async def generate_json(prompt: str, temperature: float = 0.3) -> dict[str, Any]:
@@ -33,7 +42,7 @@ async def generate_json(prompt: str, temperature: float = 0.3) -> dict[str, Any]
         candidate_models = list(
             dict.fromkeys([settings.OPENROUTER_MODEL or "meta-llama/llama-3.3-70b-instruct:free", *OPENROUTER_FREE_FALLBACKS])
         )
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=60.0) as client:
             for model_id in candidate_models:
                 try:
                     resp = await client.post(
@@ -50,6 +59,21 @@ async def generate_json(prompt: str, temperature: float = 0.3) -> dict[str, Any]
                             "messages": [{"role": "user", "content": prompt}],
                         },
                     )
+                    if resp.status_code == 429:
+                        await asyncio.sleep(1.5)
+                        resp = await client.post(
+                            "https://openrouter.ai/api/v1/chat/completions",
+                            headers={
+                                "Authorization": f"Bearer {settings.OPENROUTER_API_KEY}",
+                                "HTTP-Referer": "http://localhost:3000",
+                                "X-Title": "LearnOS",
+                            },
+                            json={
+                                "model": model_id,
+                                "temperature": temperature,
+                                "messages": [{"role": "user", "content": prompt}],
+                            },
+                        )
                     if resp.status_code == 400:
                         # Some free OpenRouter providers reject response_format; retry without it
                         resp = await client.post(

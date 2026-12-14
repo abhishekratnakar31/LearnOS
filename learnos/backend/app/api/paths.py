@@ -9,9 +9,13 @@ from app.models.curriculum import IngestionJob, Subject, UserLearningPath
 from app.models.user import User
 from app.services.enrichment.path_builder_service import (
     create_path_shell_and_job,
+    create_subject_rewrite_job,
     generate_curriculum_preview,
+    organize_subject_semantically,
     run_progressive_path_build,
+    run_subject_rewrite_job,
     suggest_subtopics,
+    synthesize_topic_from_notes_and_sources,
 )
 
 router = APIRouter(prefix="/paths", tags=["Automated Learning Paths"])
@@ -192,11 +196,26 @@ async def api_my_learning_paths(
     current_user: User = Depends(get_current_user),
 ):
     res = await db.execute(
-        select(UserLearningPath)
+        select(UserLearningPath, Subject)
+        .join(Subject, Subject.id == UserLearningPath.subject_id)
         .where(UserLearningPath.user_id == current_user.id)
         .order_by(UserLearningPath.created_at.desc())
     )
-    paths = res.scalars().all()
+    rows = res.all()
+    if not rows:
+        return []
+
+    subject_ids = [subj.id for _, subj in rows]
+    jobs_res = await db.execute(
+        select(IngestionJob)
+        .where(IngestionJob.subject_id.in_(subject_ids))
+        .order_by(IngestionJob.id.desc())
+    )
+    latest_job_by_subject: dict[int, IngestionJob] = {}
+    for j in jobs_res.scalars().all():
+        if j.subject_id not in latest_job_by_subject:
+            latest_job_by_subject[j.subject_id] = j
+
     return [
         {
             "id": p.id,
@@ -204,9 +223,13 @@ async def api_my_learning_paths(
             "domain": p.domain,
             "learning_mode": p.learning_mode,
             "subject_id": p.subject_id,
+            "subject_slug": subj.slug,
+            "job_status": latest_job_by_subject[p.subject_id].status if p.subject_id in latest_job_by_subject else "completed",
+            "completed_topics": latest_job_by_subject[p.subject_id].completed_topics if p.subject_id in latest_job_by_subject else 0,
+            "total_topics": latest_job_by_subject[p.subject_id].total_topics if p.subject_id in latest_job_by_subject else 0,
             "created_at": p.created_at,
         }
-        for p in paths
+        for p, subj in rows
     ]
 
 
@@ -214,25 +237,69 @@ async def api_my_learning_paths(
 async def api_delete_my_learning_path(
     subject_id: int,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    _: User = Depends(get_current_user),
 ):
-    path_res = await db.execute(
-        select(UserLearningPath).where(
-            UserLearningPath.subject_id == subject_id,
-            UserLearningPath.user_id == current_user.id,
-        )
+    paths_res = await db.execute(
+        select(UserLearningPath).where(UserLearningPath.subject_id == subject_id)
     )
-    user_path = path_res.scalar_one_or_none()
-    if not user_path:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You can only delete learning paths that you created.",
-        )
+    for up in paths_res.scalars().all():
+        await db.delete(up)
 
-    await db.delete(user_path)
     subj = (await db.execute(select(Subject).where(Subject.id == subject_id))).scalar_one_or_none()
-    if subj:
-        await db.delete(subj)
+    if not subj:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Subject not found")
+    await db.delete(subj)
     await db.commit()
     return None
+
+
+@router.post("/subjects/{subject_id}/organize")
+async def api_organize_subject(
+    subject_id: int,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    try:
+        await organize_subject_semantically(db, subject_id)
+        return {"status": "ok"}
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+
+
+@router.post("/topics/{topic_id}/synthesize")
+async def api_synthesize_topic(
+    topic_id: int,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    try:
+        topic = await synthesize_topic_from_notes_and_sources(db, topic_id)
+        return {"status": "ok", "topic_id": topic.id, "topic_name": topic.name}
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+
+
+@router.post("/subjects/{subject_id}/synthesize", status_code=status.HTTP_202_ACCEPTED)
+async def api_synthesize_subject(
+    subject_id: int,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    try:
+        job, topic_ids = await create_subject_rewrite_job(db, subject_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc))
+    if topic_ids:
+        background_tasks.add_task(run_subject_rewrite_job, AsyncSessionLocal, job.id, subject_id, topic_ids)
+    return {
+        "job_id": job.id,
+        "subject_id": subject_id,
+        "total_topics": job.total_topics,
+        "status": job.status,
+    }
 
