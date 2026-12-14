@@ -23,6 +23,13 @@ async def get_current_user(
             token = auth_header.removeprefix("Bearer ").strip()
 
     if not token:
+        if settings.AUTH_DISABLED:
+            res = await db.execute(select(User).where(User.email == "student@learnos.dev"))
+            demo_user = res.scalar_one_or_none()
+            if not demo_user:
+                demo_user = (await db.execute(select(User).order_by(User.id))).scalars().first()
+            if demo_user:
+                return demo_user
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Not authenticated",

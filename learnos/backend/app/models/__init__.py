@@ -7,9 +7,11 @@ from app.models.curriculum import (
     LessonSection,
     Module,
     SectionType,
+    SourceCache,
     Subject,
     Topic,
     TopicPrerequisite,
+    UserLearningPath,
 )
 from app.models.practice import (
     Assessment,

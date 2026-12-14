@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     COOKIE_NAME: str = "learnos_access_token"
     COOKIE_SECURE: bool = False
     COOKIE_SAMESITE: str = "lax"
+    AUTH_DISABLED: bool = False
 
     CORS_ORIGINS: str = "http://localhost:3000"
 
@@ -25,7 +26,7 @@ class Settings(BaseSettings):
 
     # External enrichment & AI providers (optional)
     OPENROUTER_API_KEY: str = ""
-    OPENROUTER_MODEL: str = "openrouter/free"
+    OPENROUTER_MODEL: str = "meta-llama/llama-3.3-70b-instruct:free"
     GEMINI_API_KEY: str = ""
     GROQ_API_KEY: str = ""
     YOUTUBE_API_KEY: str = ""

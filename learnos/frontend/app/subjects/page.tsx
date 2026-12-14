@@ -2,21 +2,36 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Clock, Search } from "lucide-react";
+import { BookOpen, Clock, Search, Trash2, Wand2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import type { Subject } from "@/types";
 
 export default function SubjectsPage() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [myPathSubjectIds, setMyPathSubjectIds] = useState<Set<number>>(new Set());
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string>("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiFetch<Subject[]>("/subjects")
-      .then(setSubjects)
+    Promise.all([
+      apiFetch<Subject[]>("/subjects"),
+      apiFetch<{ subject_id: number }[]>("/paths/my").catch(() => []),
+    ])
+      .then(([subjs, myPaths]) => {
+        setSubjects(subjs);
+        setMyPathSubjectIds(new Set(myPaths.map((p) => p.subject_id)));
+      })
       .finally(() => setLoading(false));
   }, []);
+
+  const handleDeletePath = async (e: React.MouseEvent, subjectId: number, name: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return;
+    await apiFetch(`/paths/subjects/${subjectId}`, { method: "DELETE" });
+    setSubjects((prev) => prev.filter((s) => s.id !== subjectId));
+  };
 
   const categories = useMemo(() => {
     const cats = Array.from(new Set(subjects.map((s) => s.category)));
@@ -35,11 +50,19 @@ export default function SubjectsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Subjects</h1>
-        <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1">
-          Explore your unified curriculum across college subjects and sample modules.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Subjects</h1>
+          <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1">
+            Explore your unified curriculum or auto-build a new learning path for any domain.
+          </p>
+        </div>
+        <Link
+          href="/build-path"
+          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-sm font-medium self-start"
+        >
+          <Wand2 className="w-4 h-4" /> Build Learning Path
+        </Link>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
@@ -89,11 +112,24 @@ export default function SubjectsPage() {
                   <span className="text-[11px] font-medium uppercase tracking-wider px-2 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
                     {subj.category}
                   </span>
-                  {subj.is_sample && (
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
-                      Sample
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    {subj.is_sample && (
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
+                        Sample
+                      </span>
+                    )}
+                    {myPathSubjectIds.has(subj.id) && (
+                      <button
+                        type="button"
+                        onClick={(e) => handleDeletePath(e, subj.id, subj.name)}
+                        className="p-1 rounded text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                        title="Delete learning path"
+                        aria-label={`Delete ${subj.name}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
                 <h2 className="text-base font-semibold group-hover:text-indigo-500 transition-colors flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-indigo-500 shrink-0" />

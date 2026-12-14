@@ -160,20 +160,30 @@ async def _create_lessons_for_topic(db: AsyncSession, topic: Topic, t_data: dict
             db.add(
                 LessonSection(
                     lesson_id=lesson.id,
-                    title=sec["title"],
+                    title=sec["title"].replace("\x00", ""),
                     section_type=SectionType(sec["section_type"]),
-                    content=sec["content"],
+                    content=sec["content"].replace("\x00", ""),
                     language=sec.get("language"),
                     position=sec["position"],
                 )
             )
 
 
+def _strip_nulls(obj):
+    if isinstance(obj, str):
+        return obj.replace("\x00", "")
+    if isinstance(obj, list):
+        return [_strip_nulls(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _strip_nulls(v) for k, v in obj.items()}
+    return obj
+
+
 async def seed_metadata_courses(db: AsyncSession) -> None:
     if not DATA_FILE.exists():
         return
 
-    courses = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    courses = _strip_nulls(json.loads(DATA_FILE.read_text(encoding="utf-8")))
 
     for subj_slug, modules_data in courses.items():
         subj_res = await db.execute(select(Subject).where(Subject.slug == subj_slug))

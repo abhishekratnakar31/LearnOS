@@ -1,9 +1,15 @@
+import hashlib
 import logging
+import re
 from typing import Any
 
+from bs4 import BeautifulSoup
 import httpx
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.models.curriculum import SourceCache
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -145,4 +151,48 @@ async def fetch_youtube_videos(subject_name: str, topic_name: str) -> list[dict[
     except Exception as exc:
         logger.debug("YouTube fetch failed: %s", exc)
         return []
+
+
+async def scrape_url_with_cache(
+    db: AsyncSession,
+    url: str,
+    source_type: str = "web",
+) -> str:
+    """Fetch a webpage, extract readable text via BeautifulSoup, and cache in source_cache."""
+    cached = (await db.execute(select(SourceCache).where(SourceCache.url == url))).scalar_one_or_none()
+    if cached and cached.extracted_markdown:
+        return cached.extracted_markdown
+
+    try:
+        async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
+            resp = await client.get(url, headers={"User-Agent": "LearnOS-Bot/2.0"})
+            if resp.status_code != 200 or "text/html" not in resp.headers.get("content-type", ""):
+                return ""
+            soup = BeautifulSoup(resp.text, "html.parser")
+            for tag in soup(["script", "style", "nav", "footer", "header", "aside"]):
+                tag.decompose()
+            text = soup.get_text(separator="\n")
+            lines = [re.sub(r"\s+", " ", ln).strip() for ln in text.splitlines()]
+            cleaned = "\n".join(ln for ln in lines if len(ln) > 20)[:6000]
+            if not cleaned:
+                return ""
+
+            digest = hashlib.sha256(cleaned.encode("utf-8")).hexdigest()
+            async with db.begin_nested():
+                if cached:
+                    cached.extracted_markdown = cleaned
+                    cached.content_hash = digest
+                else:
+                    db.add(
+                        SourceCache(
+                            url=url[:500],
+                            content_hash=digest,
+                            source_type=source_type,
+                            extracted_markdown=cleaned,
+                        )
+                    )
+            return cleaned
+    except Exception as exc:
+        logger.debug("Scrape failed for %s: %s", url, exc)
+        return ""
 

@@ -134,6 +134,8 @@ Detailed specifications and implementation blueprints are in [`docs/`](file:///U
 2. **[Architecture & Database Design](file:///Users/abhishekratnakar/LearnOS/docs/02-architecture-and-database.md)** — System architecture, unified curriculum model, complete 17-table PostgreSQL schema, API endpoints, security rules, and future AI/automation extension points.
 3. **[Implementation Plan & Roadmap](file:///Users/abhishekratnakar/LearnOS/docs/03-implementation-plan.md)** — Phased build plan (Phases 1–5), risk mitigations, testing strategy, and acceptance criteria.
 4. **[Hybrid Enrichment & Grounded AI Practice](file:///Users/abhishekratnakar/LearnOS/docs/04-hybrid-enrichment-and-ai-practice.md)** — Admin-triggered MDN/GitHub/Tavily/YouTube retrieval, Mermaid diagrams, Draft→Publish workflow, and grounded LLM MCQ/Theory practice.
+5. **[Automated Learning Path Architecture (v2)](file:///Users/abhishekratnakar/LearnOS/docs/05-automated-learning-path-architecture.md)** — Student-only Domain → Subtopic → Preview → Auto-Build flow, APScheduler cron jobs, external PostgreSQL + `pgvector` strategy, and current vs. future goals.
+6. **[Cloud Deployment & Local `.venv` Guide](file:///Users/abhishekratnakar/LearnOS/docs/06-cloud-deployment-and-local-venv.md)** — Running locally without Docker via `.venv`, plus Oracle Cloud, GCP, and Vercel/Neon/Railway hosting options.
 
 ---
 
@@ -189,9 +191,27 @@ docker compose up -d --build
   docker compose up -d --build
   ```
 
-### Local URLs & Seeded Dev Accounts
+### Local URLs & Demo Student Account
 - **Frontend:** `http://localhost:3000`
 - **Backend API Docs:** `http://localhost:8000/api/docs`
-- **Student:** `student@learnos.dev` / `Student123!`
-- **Admin:** `admin@learnos.dev` / `Admin123!`
+- **Student:** `student@learnos.dev` / `Student123!` *(bypassed automatically when `AUTH_DISABLED=true` in `.env`)*
+
+### Running Without Docker (`.venv` + Local PostgreSQL)
+1. **Create local Postgres user & DB (one-time):**
+   ```bash
+   psql postgres -c "CREATE USER learnos WITH PASSWORD 'learnos_dev_password';"
+   psql postgres -c "CREATE DATABASE learnos OWNER learnos;"
+   ```
+2. **Terminal 1 (Backend):**
+   ```bash
+   cd learnos/backend
+   set -a && source ../.env && set +a
+   .venv/bin/python -m app.seed
+   .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+   ```
+3. **Terminal 2 (Frontend):**
+   ```bash
+   cd learnos/frontend
+   npm run dev
+   ```
 

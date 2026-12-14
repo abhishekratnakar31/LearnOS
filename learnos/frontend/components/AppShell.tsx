@@ -16,10 +16,10 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
-  Shield,
   Sparkles,
   Sun,
   Target,
+  Wand2,
   X,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -27,6 +27,7 @@ import { useTheme } from "./ThemeProvider";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/build-path", label: "Build Path", icon: Wand2 },
   { href: "/subjects", label: "Subjects", icon: Compass },
   { href: "/practice", label: "Practice", icon: Target },
   { href: "/assessments", label: "Assessments", icon: ClipboardCheck },
@@ -82,11 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const isCourseWorkspace =
-    (pathname.startsWith("/subjects/") && pathname.includes("/topics/")) ||
-    pathname.startsWith("/learn/");
-
-  return (
+            return (
               <Link
                 key={item.href}
                 href={item.href}
@@ -102,23 +99,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             );
           })}
-
-          {user.role === "admin" && (
-            <div className="pt-4 mt-4 border-t border-slate-200 dark:border-zinc-800">
-              <Link
-                href="/admin"
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
-                  pathname.startsWith("/admin")
-                    ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400"
-                    : "text-slate-600 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800/70"
-                }`}
-              >
-                <Shield className="w-4 h-4 shrink-0" />
-                {!collapsed && <span>Admin CMS</span>}
-              </Link>
-            </div>
-          )}
         </nav>
       </div>
 

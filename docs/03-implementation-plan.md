@@ -1,6 +1,8 @@
 # 03 — Implementation Plan & Roadmap
 
-## 1. Incremental Build Strategy
+> **v2 Direction Update:** LearnOS is pivoting from an Admin-curated CMS to a **Student-Driven Automated Learning Path Engine** (Domain → Subtopics → Interactive Preview → Automated Scraping & Synthesis → Cron Freshness). See **[05 — Automated Learning Path Architecture](file:///Users/abhishekratnakar/LearnOS/docs/05-automated-learning-path-architecture.md)** for the current local goals, future production goals, and external DB/`pgvector` strategy.
+
+## 1. Incremental Build Strategy (v1 Foundation — Completed)
 
 LearnOS will be built in **5 sequential phases**. After each phase, the application is run, tested, and verified end-to-end before moving to the next phase.
 

@@ -10,6 +10,10 @@ from app.core.config import get_settings
 logger = logging.getLogger(__name__)
 settings = get_settings()
 
+OPENROUTER_FREE_FALLBACKS = [
+    "openrouter/free",
+]
+
 
 def _extract_json_block(text: str) -> Any:
     """Parse JSON from raw text, stripping optional markdown code fences."""
@@ -22,29 +26,51 @@ def _extract_json_block(text: str) -> Any:
 
 async def generate_json(prompt: str, temperature: float = 0.3) -> dict[str, Any]:
     """
-    Call OpenRouter (primary), Gemini, or Groq and return parsed JSON.
-    Raises RuntimeError if no LLM API key is configured or all providers fail.
+    Call OpenRouter primary model with automatic fallback to free models,
+    then Gemini / Groq if configured.
     """
     if settings.OPENROUTER_API_KEY:
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            resp = await client.post(
-                "https://openrouter.ai/api/v1/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {settings.OPENROUTER_API_KEY}",
-                    "HTTP-Referer": "http://localhost:3000",
-                    "X-Title": "LearnOS",
-                },
-                json={
-                    "model": settings.OPENROUTER_MODEL or "openrouter/free",
-                    "temperature": temperature,
-                    "response_format": {"type": "json_object"},
-                    "messages": [{"role": "user", "content": prompt}],
-                },
-            )
-            if resp.status_code == 200:
-                text = resp.json()["choices"][0]["message"]["content"]
-                return _extract_json_block(text)
-            logger.warning("OpenRouter API error %s: %s", resp.status_code, resp.text[:300])
+        candidate_models = list(
+            dict.fromkeys([settings.OPENROUTER_MODEL or "meta-llama/llama-3.3-70b-instruct:free", *OPENROUTER_FREE_FALLBACKS])
+        )
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            for model_id in candidate_models:
+                try:
+                    resp = await client.post(
+                        "https://openrouter.ai/api/v1/chat/completions",
+                        headers={
+                            "Authorization": f"Bearer {settings.OPENROUTER_API_KEY}",
+                            "HTTP-Referer": "http://localhost:3000",
+                            "X-Title": "LearnOS",
+                        },
+                        json={
+                            "model": model_id,
+                            "temperature": temperature,
+                            "response_format": {"type": "json_object"},
+                            "messages": [{"role": "user", "content": prompt}],
+                        },
+                    )
+                    if resp.status_code == 400:
+                        # Some free OpenRouter providers reject response_format; retry without it
+                        resp = await client.post(
+                            "https://openrouter.ai/api/v1/chat/completions",
+                            headers={
+                                "Authorization": f"Bearer {settings.OPENROUTER_API_KEY}",
+                                "HTTP-Referer": "http://localhost:3000",
+                                "X-Title": "LearnOS",
+                            },
+                            json={
+                                "model": model_id,
+                                "temperature": temperature,
+                                "messages": [{"role": "user", "content": prompt}],
+                            },
+                        )
+                    if resp.status_code == 200:
+                        text = resp.json()["choices"][0]["message"]["content"]
+                        return _extract_json_block(text)
+                    logger.warning("OpenRouter (%s) error %s: %s", model_id, resp.status_code, resp.text[:200])
+                except Exception as exc:
+                    logger.warning("OpenRouter (%s) failed: %s", model_id, exc)
 
     if settings.GEMINI_API_KEY:
         url = (

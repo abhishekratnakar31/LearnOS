@@ -97,9 +97,8 @@ export default function LoginPage() {
         </p>
 
         <div className="mt-6 rounded-lg bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 p-3 text-xs text-slate-600 dark:text-zinc-400 space-y-1">
-          <p className="font-medium text-slate-800 dark:text-zinc-200">Seeded Dev Accounts:</p>
+          <p className="font-medium text-slate-800 dark:text-zinc-200">Demo Student Account:</p>
           <p>Student: <code className="font-mono">student@learnos.dev</code> / <code className="font-mono">Student123!</code></p>
-          <p>Admin: <code className="font-mono">admin@learnos.dev</code> / <code className="font-mono">Admin123!</code></p>
         </div>
       </div>
     </div>

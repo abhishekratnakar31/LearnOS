@@ -25,9 +25,10 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-learnos}:${POSTGRES_PASSWORD:-learnos_dev_password}@postgres:5432/${POSTGRES_DB:-learnos}
       SECRET_KEY: ${SECRET_KEY:-change-me-to-a-long-random-secret-key-in-production}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      AUTH_DISABLED: ${AUTH_DISABLED:-true}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-meta-llama/llama-3.3-70b-instruct:free}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}

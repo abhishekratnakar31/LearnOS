@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
@@ -12,6 +12,7 @@ import {
   Flag,
   HelpCircle,
   Layers,
+  Trash2,
   TrendingUp,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
@@ -19,14 +20,54 @@ import type { SubjectDetail, Topic } from "@/types";
 
 export default function SubjectDetailPage() {
   const params = useParams<{ subjectSlug: string }>();
+  const router = useRouter();
   const [subject, setSubject] = useState<SubjectDetail | null>(null);
+  const [canDelete, setCanDelete] = useState(false);
+  const [buildJob, setBuildJob] = useState<{
+    status: string;
+    total_topics: number;
+    completed_topics: number;
+    estimated_seconds_remaining: number;
+    error_message?: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const loadSubject = async () => {
+    const [data, myPaths] = await Promise.all([
+      apiFetch<SubjectDetail>(`/subjects/${params.subjectSlug}`),
+      apiFetch<{ subject_id: number }[]>("/paths/my").catch(() => []),
+    ]);
+    setSubject(data);
+    setCanDelete(myPaths.some((p) => p.subject_id === data.id));
+    const job = await apiFetch<{
+      status: string;
+      total_topics: number;
+      completed_topics: number;
+      estimated_seconds_remaining: number;
+      error_message?: string;
+    }>(`/paths/subjects/${data.id}/job`);
+    setBuildJob(job);
+    return { data, job };
+  };
+
+  const handleDelete = async () => {
+    if (!subject) return;
+    if (!window.confirm(`Delete "${subject.name}"? This cannot be undone.`)) return;
+    await apiFetch(`/paths/subjects/${subject.id}`, { method: "DELETE" });
+    router.push("/subjects");
+  };
+
   useEffect(() => {
-    apiFetch<SubjectDetail>(`/subjects/${params.subjectSlug}`)
-      .then(setSubject)
-      .finally(() => setLoading(false));
+    loadSubject().finally(() => setLoading(false));
   }, [params.subjectSlug]);
+
+  useEffect(() => {
+    if (!buildJob || buildJob.status !== "running") return;
+    const timer = setInterval(() => {
+      loadSubject();
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [buildJob?.status, params.subjectSlug]);
 
   const { totalLessons, totalQuestions, resumeTopic } = useMemo(() => {
     if (!subject) return { totalLessons: 0, totalQuestions: 0, resumeTopic: null as Topic | null };
@@ -54,12 +95,24 @@ export default function SubjectDetailPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
-      <Link
-        href="/subjects"
-        className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-indigo-500"
-      >
-        <ArrowLeft className="w-4 h-4" /> Back to Subjects
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href="/subjects"
+          className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-indigo-500"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to Subjects
+        </Link>
+
+        {canDelete && (
+          <button
+            type="button"
+            onClick={handleDelete}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 px-3 py-1.5 text-xs font-medium"
+          >
+            <Trash2 className="w-3.5 h-3.5" /> Delete Path
+          </button>
+        )}
+      </div>
 
       {/* Hero Course Banner */}
       <div className="rounded-2xl bg-gradient-to-br from-blue-900 via-indigo-900 to-slate-900 text-white p-6 sm:p-8 shadow-sm border border-blue-800/40 space-y-5">
@@ -129,6 +182,28 @@ export default function SubjectDetailPage() {
         </div>
       </div>
 
+      {/* Live Build Progress Banner (when path is still building in background) */}
+      {buildJob && buildJob.total_topics > 0 && buildJob.status === "running" && (
+        <div className="rounded-xl border border-indigo-500/40 bg-indigo-50/40 dark:bg-indigo-950/20 p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+              Building Curriculum Content: {buildJob.completed_topics} / {buildJob.total_topics} topics built
+            </span>
+            <span className="text-slate-500 dark:text-zinc-400 font-mono">
+              Est. ~{Math.max(1, Math.ceil(buildJob.estimated_seconds_remaining / 60))} min remaining
+            </span>
+          </div>
+          <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-zinc-800 overflow-hidden">
+            <div
+              className="h-full bg-indigo-500 rounded-full transition-all"
+              style={{
+                width: `${Math.round((buildJob.completed_topics / buildJob.total_topics) * 100)}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Numbered Module Cards */}
       {subject.modules.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 dark:border-zinc-800 p-8 text-center text-sm text-slate-500">
@@ -186,9 +261,18 @@ export default function SubjectDetailPage() {
                           )}
                           <span className="truncate">{topic.name}</span>
                         </Link>
-                        <span className="text-xs text-slate-400 shrink-0">
-                          {topic.estimated_minutes}m
-                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {topic.lesson_count === 0 && buildJob?.status === "running" ? (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 font-medium">
+                              Building...
+                            </span>
+                          ) : topic.lesson_count > 0 ? (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 font-medium">
+                              {topic.lesson_count} parts
+                            </span>
+                          ) : null}
+                          <span className="text-xs text-slate-400">{topic.estimated_minutes}m</span>
+                        </div>
                       </li>
                     );
                   })}
