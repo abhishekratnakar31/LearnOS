@@ -43,12 +43,17 @@ async def suggest_subtopics(domain: str, learning_mode: str = "scratch") -> list
         if learning_mode == "scratch"
         else "Revision (concise review of core concepts)"
     )
-    prompt = f"""You are a senior technical curriculum designer for LearnOS.
-A student wants to learn the domain "{domain}" in "{mode_label}" mode.
-Suggest 6 to 8 major subtopics/tracks under "{domain}" ordered from foundational to advanced, AND list 2 to 3 specific child topics under each subtopic with descriptions.
+    prompt = f"""You are a senior Computer Science & Software Engineering curriculum designer for LearnOS.
+LearnOS ONLY supports Computer Science, Software Engineering, AI/ML, Data Engineering, Cybersecurity, Cloud/DevOps, Systems, and Math-for-CS domains.
+
+First, check if "{domain}" is a Computer Science / Software Engineering / Technical CS topic.
+- If NOT (for example: cooking, tea making, fitness, music, history, general hobbies), set "is_computer_science": false, "rejection_reason": "short helpful message", and "subtopics": [].
+- If YES, set "is_computer_science": true and Suggest 6 to 8 major subtopics/tracks under "{domain}" ordered from foundational to advanced, AND list 2 to 3 specific child topics under each subtopic with descriptions.
 
 Return ONLY valid JSON:
 {{
+  "is_computer_science": true,
+  "rejection_reason": "",
   "subtopics": [
     {{
       "name": "Subtopic Name",
@@ -66,6 +71,11 @@ Return ONLY valid JSON:
 }}
 """
     res = await generate_json(prompt, temperature=0.3)
+    if res.get("is_computer_science") is False:
+        raise ValueError(
+            res.get("rejection_reason")
+            or f'"{domain}" is not a Computer Science domain. Please enter a CS, programming, systems, or AI topic.'
+        )
     return res.get("subtopics", [])[:10]
 
 

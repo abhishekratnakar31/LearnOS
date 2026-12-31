@@ -14,7 +14,6 @@ import {
   PanelLeftOpen,
   Settings,
   Sun,
-  Wand2,
   X,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,7 +21,6 @@ import { useTheme } from "./ThemeProvider";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/build-path", label: "Build Path", icon: Wand2 },
   { href: "/subjects", label: "Subjects", icon: Compass },
   { href: "/profile", label: "Settings", icon: Settings },
 ];
@@ -38,6 +36,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const isCourseWorkspace =
     (pathname.startsWith("/subjects/") && pathname.includes("/topics/")) ||
     pathname.startsWith("/learn/") ||
+    pathname === "/dashboard" ||
     pathname === "/build-path";
 
   return (
@@ -116,6 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isCourseWorkspace =
     (pathname.startsWith("/subjects/") && pathname.includes("/topics/")) ||
     pathname.startsWith("/learn/") ||
+    pathname === "/dashboard" ||
     pathname === "/build-path";
 
   return (
@@ -175,7 +175,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className={
             isCourseWorkspace
               ? "flex-1 w-full min-w-0"
-              : "flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto"
+              : "flex-1 p-4 sm:p-6 lg:p-8 w-full min-w-0"
           }
         >
           {children}

@@ -65,6 +65,8 @@ async def api_suggest_subtopics(
     try:
         subtopics = await suggest_subtopics(payload.domain, payload.learning_mode)
         return {"domain": payload.domain, "subtopics": subtopics}
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
     except RuntimeError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
 
